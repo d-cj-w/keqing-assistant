@@ -38,14 +38,12 @@
     display:flex;flex-direction:column;height:100dvh;overflow:hidden;
     -webkit-font-smoothing:antialiased;
   }
-  /* 纸纹 */
   body::before{
     content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
     background-image:
       repeating-linear-gradient(0deg,rgba(140,110,70,.028) 0 1px,transparent 1px 3px),
       repeating-linear-gradient(90deg,rgba(140,110,70,.022) 0 1px,transparent 1px 4px);
   }
-  /* 远山 */
   body::after{
     content:"";position:fixed;left:0;right:0;bottom:0;height:36vh;pointer-events:none;z-index:0;
     background:
@@ -54,7 +52,6 @@
       radial-gradient(40% 74% at 116% 104%, rgba(139,31,47,.05), transparent 70%);
   }
 
-  /* ── 顶栏 ── */
   header{
     position:relative;z-index:3;flex:0 0 auto;
     display:flex;align-items:center;gap:11px;
@@ -78,7 +75,6 @@
   .btn-ghost:hover{border-color:var(--crimson);color:var(--crimson);background:rgba(139,31,47,.05)}
   .btn-ghost:active{transform:scale(.96)}
 
-  /* ── 提示条 ── */
   .notice{
     position:relative;display:none;
     margin:0;padding:9px 16px;font-size:12.5px;line-height:1.6;
@@ -91,7 +87,6 @@
   }
   .notice button:hover{background:var(--crimson);color:#fff6ea}
 
-  /* ── 消息区 ── */
   main{
     position:relative;z-index:1;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;
     padding:18px 14px 8px;scroll-behavior:smooth;
@@ -100,9 +95,9 @@
   main::-webkit-scrollbar-thumb{background:rgba(182,147,95,.45);border-radius:4px}
   .stream{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:15px;padding-bottom:10px}
 
-  .row{display:flex;animation:rise .38s cubic-bezier(.2,.8,.3,1) both}
+  .row{display:flex;opacity:1;animation:rise .38s cubic-bezier(.2,.8,.3,1) both}
   .row.me{justify-content:flex-end}
-  @keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @keyframes rise{from{transform:translateY(9px)}to{transform:none}}
 
   .bubble{
     max-width:85%;padding:12px 15px;font-size:15.5px;line-height:1.87;
@@ -124,7 +119,6 @@
     background:#fdf1f1;border:1px solid rgba(190,60,60,.28);color:#9c3a3a;
     border-radius:3px 15px 15px 15px;
   }
-  /* 气泡里的代码与强调 */
   .bubble pre{
     margin:9px 0 4px;background:#f5ecde;border:1px solid rgba(182,147,95,.38);
     border-radius:9px;overflow:hidden;
@@ -147,12 +141,10 @@
   .dots i:nth-child(3){animation-delay:.36s}
   @keyframes bob{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:1}}
 
-  /* ── 开卷（她开口前才出现） ── */
   .intro{
     max-width:720px;margin:0 auto;text-align:center;padding:22px 12px 10px;
     animation:rise .7s ease both;
   }
-  /* 开卷头像（放在原印章的位置） */
   .portrait{
     width:96px;height:96px;margin:0 auto 20px;border-radius:50%;
     box-shadow:
@@ -163,7 +155,6 @@
     animation:rise .8s cubic-bezier(.2,.8,.3,1) both;
   }
   .portrait img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-  /* 没有头像图时的兜底：绛红圆 + 卿 */
   .fallback-face{
     display:flex;align-items:center;justify-content:center;border-radius:50%;
     background:linear-gradient(150deg,#a0263a,#641726);
@@ -174,7 +165,6 @@
     font-family:var(--serif);font-size:16px;line-height:2.1;color:var(--ink-2);
     letter-spacing:1.6px;margin:0;
   }
-  /* ── 话头 ── */
   .suggest{position:relative;display:none;padding:0 14px}
   .suggest.show{display:block}
   .chips{
@@ -189,7 +179,6 @@
   .chip:hover{border-color:var(--crimson);color:var(--crimson);background:#fff;transform:translateY(-1px)}
   .chip:active{transform:translateY(0)}
 
-  /* ── 输入区 ── */
   footer{
     position:relative;flex:0 0 auto;
     padding:10px 14px calc(10px + env(safe-area-inset-bottom));
@@ -257,7 +246,6 @@
 (function(){
   "use strict";
 
-  /* ── 头像兜底：没上传头像图时用文字头像，不留裂图 ── */
   function swapFace(img){
     if(!img || img.dataset.fb) return;
     img.dataset.fb = "1";
@@ -280,7 +268,6 @@
   const KEYAPI = "qkq_apikey_v1";
   const OPEN  = "我在。今天先办哪件？\n把情况说清楚——背景是什么、你已经试过什么、卡在哪一步，我直接给方案。";
 
-  /* 云端版：浏览器直连 DeepSeek，Key 存在本机，不上传任何服务器 */
   const API_URL = "https://api.deepseek.com/chat/completions";
   const MODEL   = "deepseek-chat";
   const SYSTEM_PROMPT = [
@@ -326,7 +313,6 @@
   let history = [];
   let busy = false;
 
-  /* ── Key 管理 ── */
   function getKey(){
     try{ return (localStorage.getItem(KEYAPI) || "").trim(); }catch(e){ return ""; }
   }
@@ -352,7 +338,6 @@
     if(getKey()) hideNotice(); else noticeWithKey();
   }
 
-  /* ── 存取 ── */
   function load(){
     try{
       const raw = localStorage.getItem(KEY);
@@ -366,8 +351,6 @@
     try{ localStorage.setItem(KEY, JSON.stringify(history.slice(-40))); }catch(e){}
   }
 
-  /* ── 极简 Markdown：代码块 / 行内代码 / 粗体 / 小标题 ──
-     先转义再替换，不会把内容当 HTML 执行 */
   function esc(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   }
@@ -392,7 +375,6 @@
     return out;
   }
 
-  /* ── 渲染 ── */
   function bubble(role, text){
     const row = document.createElement("div");
     row.className = "row " + (role === "user" ? "me" : role === "error" ? "err" : "her");
@@ -433,7 +415,6 @@
     requestAnimationFrame(()=>{ elMain.scrollTop = elMain.scrollHeight; });
   }
 
-  /* ── 发送 ── */
   async function send(text){
     text = (text || "").trim();
     if(!text || busy) return;
@@ -550,7 +531,6 @@
     elSend.disabled = v || !elInput.value.trim();
   }
 
-  /* ── 交互 ── */
   elSend.addEventListener("click", ()=> send(elInput.value));
 
   elInput.addEventListener("input", ()=>{
@@ -579,7 +559,6 @@
     elInput.focus();
   });
 
-  /* ── 开工 ── */
   load();
   if(!history.length && OPEN){
     history.push({role:"assistant", content:OPEN});
