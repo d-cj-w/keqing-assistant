@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>可卿 · 私人助理</title>
+<meta name="theme-color" content="#8b1f2f" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="可卿" />
+<meta name="description" content="可卿，你的私人助理。有事说事，一件一件办。" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="icon" href="/icon-192.png" />
+<style>
+  :root{
+    --paper:#f6efe3;
+    --paper-lite:#fdf8f0;
+    --paper-bubble:#fffdf8;
+    --ink:#2b2420;
+    --ink-2:#5b4f45;
+    --muted:#9c8d7d;
+    --crimson:#8b1f2f;
+    --crimson-d:#6d1622;
+    --crimson-l:#a8384a;
+    --gold:#b6935f;
+    --gold-l:#d9c199;
+    --hair:rgba(182,147,95,.30);
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);
+    background:radial-gradient(130% 90% at 50% -10%, #fdfaf3 0%, #f5ecdd 52%, #e9dcc4 100%);
+    display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 纸纹 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+    background-image:
+      repeating-linear-gradient(0deg,rgba(140,110,70,.028) 0 1px,transparent 1px 3px),
+      repeating-linear-gradient(90deg,rgba(140,110,70,.022) 0 1px,transparent 1px 4px);
+  }
+  /* 远山 */
+  body::after{
+    content:"";position:fixed;left:0;right:0;bottom:0;height:36vh;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(58% 100% at 16% 108%, rgba(122,99,74,.11), transparent 72%),
+      radial-gradient(52% 92% at 74% 106%, rgba(122,99,74,.085), transparent 70%),
+      radial-gradient(40% 74% at 116% 104%, rgba(139,31,47,.05), transparent 70%);
+  }
+
+  /* ── 顶欄 ── */
+  header{
+    position:relative;z-index:3;flex:0 0 auto;
+    display:flex;align-items:center;gap:11px;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    background:rgba(253,248,240,.80);
+    backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);
+    border-bottom:1px solid var(--hair);
+  }
+  .avatar{
+    width:40px;height:40px;border-radius:50%;flex:0 0 auto;object-fit:cover;
+    box-shadow:0 0 0 1px rgba(182,147,95,.75),0 0 0 4px rgba(255,255,255,.55),0 3px 10px rgba(110,70,30,.18);
+  }
+  .who{flex:1;min-width:0;line-height:1.25}
+  .who b{font-family:var(--serif);font-size:17.5px;font-weight:600;letter-spacing:2.5px;color:var(--crimson-d);display:block}
+  .who span{font-size:11.5px;color:var(--muted);letter-spacing:1.2px}
+  .btn-ghost{
+    flex:0 0 auto;border:1px solid var(--hair);background:transparent;color:var(--ink-2);
+    font-family:var(--serif);font-size:12.5px;letter-spacing:1.5px;
+    padding:6px 11px;border-radius:16px;cursor:pointer;transition:.2s;
+  }
+  .btn-ghost:hover{border-color:var(--crimson);color:var(--crimson);background:rgba(139,31,47,.05)}
+  .btn-ghost:active{transform:scale(.96)}
+
+  /* ── 提示条 ── */
+  .notice{
+    position:relative;display:none;
+    margin:0;padding:9px 16px;font-size:12.5px;line-height:1.6;
+    background:#fff4e0;border-bottom:1px solid rgba(182,147,95,.4);color:#8a5a1e;
+  }
+  .notice.show{display:block}
+
+  /* ── 消息区 ── */
+  main{
+    position:relative;z-index:1;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;
+    padding:18px 14px 8px;scroll-behavior:smooth;
+  }
+  main::-webkit-scrollbar{width:5px}
+  main::-webkit-scrollbar-thumb{background:rgba(182,147,95,.45);border-radius:4px}
+  .stream{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:15px;padding-bottom:10px}
+
+  .row{display:flex;animation:rise .38s cubic-bezier(.2,.8,.3,1) both}
+  .row.me{justify-content:flex-end}
+  @keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+
+  .bubble{
+    max-width:85%;padding:12px 15px;font-size:15.5px;line-height:1.87;
+    letter-spacing:.35px;word-break:break-word;white-space:pre-wrap;
+  }
+  .row.her .bubble{
+    font-family:var(--serif);color:var(--ink);
+    background:var(--paper-bubble);border:1px solid var(--hair);
+    border-radius:3px 15px 15px 15px;
+    box-shadow:0 2px 12px rgba(120,85,40,.07),inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .row.me .bubble{
+    color:#fff7ec;background:linear-gradient(145deg,var(--crimson) 0%,var(--crimson-l) 100%);
+    border-radius:15px 3px 15px 15px;
+    box-shadow:0 4px 14px rgba(139,31,47,.24);
+  }
+  .row.err .bubble{
+    font-family:var(--sans);font-size:13.5px;line-height:1.75;
+    background:#fdf1f1;border:1px solid rgba(190,60,60,.28);color:#9c3a3a;
+    border-radius:3px 15px 15px 15px;
+  }
+  /* 气泡里的代码与强调 */
+  .bubble pre{
+    margin:9px 0 4px;background:#f5ecde;border:1px solid rgba(182,147,95,.38);
+    border-radius:9px;overflow:hidden;
+  }
+  .bubble pre code{
+    display:block;padding:11px 13px;font-family:ui-monospace,"Cascadia Code","Consolas","Courier New",monospace;
+    font-size:12.8px;line-height:1.72;white-space:pre;overflow-x:auto;color:#3c332c;letter-spacing:0;
+  }
+  .bubble code{
+    font-family:ui-monospace,"Cascadia Code","Consolas",monospace;font-size:12.9px;
+    background:#f1e5d3;color:#8b1f2f;padding:1px 5px;border-radius:4px;letter-spacing:0;
+  }
+  .bubble strong{font-weight:600;color:#7d1a29}
+  .bubble .h{display:block;margin:10px 0 3px;font-size:15.5px;letter-spacing:1px;color:#7d1a29}
+  .bubble .h:first-child{margin-top:0}
+
+  .dots{display:inline-flex;gap:5px;padding:3px 0}
+  .dots i{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:bob 1.3s ease-in-out infinite}
+  .dots i:nth-child(2){animation-delay:.18s}
+  .dots i:nth-child(3){animation-delay:.36s}
+  @keyframes bob{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:1}}
+
+  /* ── 开卷（她开口前才出现） ── */
+  .intro{
+    max-width:720px;margin:0 auto;text-align:center;padding:22px 12px 10px;
+    animation:rise .7s ease both;
+  }
+  /* 开卷头像（放在原印章的位置） */
+  .portrait{
+    width:96px;height:96px;margin:0 auto 20px;border-radius:50%;
+    box-shadow:
+      0 0 0 1px rgba(182,147,95,.9),
+      0 0 0 6px #fffaf2,
+      0 0 0 7px rgba(182,147,95,.42),
+      0 8px 22px rgba(110,70,30,.22);
+    animation:rise .8s cubic-bezier(.2,.8,.3,1) both;
+  }
+  .portrait img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  /* 没有头像图时的兜底：绁红圆 + 卿 */
+  .fallback-face{
+    display:flex;align-items:center;justify-content:center;border-radius:50%;
+    background:linear-gradient(150deg,#a0263a,#641726);
+    color:#f7e9d4;font-family:var(--serif);line-height:1;user-select:none;
+  }
+  .portrait .fallback-face{width:100%;height:100%;font-size:36px}
+  .intro p{
+    font-family:var(--serif);font-size:16px;line-height:2.1;color:var(--ink-2);
+    letter-spacing:1.6px;margin:0;
+  }
+  /* ── 话头 ── */
+  .suggest{position:relative;display:none;padding:0 14px}
+  .suggest.show{display:block}
+  .chips{
+    max-width:720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:9px;
+    justify-content:center;padding:0 4px 9px;
+  }
+  .chip{
+    font-family:var(--serif);font-size:13.5px;color:var(--ink-2);letter-spacing:.8px;
+    background:rgba(255,253,248,.75);border:1px solid var(--hair);
+    padding:8px 15px;border-radius:20px;cursor:pointer;transition:.2s;
+  }
+  .chip:hover{border-color:var(--crimson);color:var(--crimson);background:#fff;transform:translateY(-1px)}
+  .chip:active{transform:translateY(0)}
+
+  /* ── 输入区 ── */
+  footer{
+    position:relative;flex:0 0 auto;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(253,248,240,.88);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-top:1px solid var(--hair);
+  }
+  .composer{max-width:720px;margin:0 auto;display:flex;align-items:flex-end;gap:9px}
+  textarea{
+    flex:1;resize:none;border:1px solid rgba(182,147,95,.45);background:#fffdf9;
+    border-radius:21px;padding:11px 17px;font-family:var(--sans);font-size:15px;line-height:1.5;
+    color:var(--ink);max-height:132px;min-height:44px;outline:none;transition:.2s;
+  }
+  textarea::placeholder{color:#b8a894;font-family:var(--serif);letter-spacing:1px}
+  textarea:focus{border-color:var(--crimson);box-shadow:0 0 0 3px rgba(139,31,47,.09);background:#fff}
+  .send{
+    flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;
+    background:linear-gradient(145deg,var(--crimson) 0%,var(--crimson-d) 100%);
+    color:#fff3e4;font-family:var(--serif);font-size:17px;letter-spacing:0;
+    box-shadow:0 4px 13px rgba(139,31,47,.3);transition:.2s;
+  }
+  .send:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(139,31,47,.36)}
+  .send:active:not(:disabled){transform:scale(.94)}
+  .send:disabled{opacity:.3;cursor:default;box-shadow:none}
+
+  @media (max-width:420px){
+    .bubble{font-size:15px;max-width:88%}
+    .who b{font-size:16.5px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <img class="avatar" src="/avatar.png" alt="可卿" />
+  <div class="who">
+    <b>可卿</b>
+    <span>私人助理</span>
+  </div>
+  <button class="btn-ghost" id="resetBtn">新对话</button>
+</header>
+
+<p class="notice" id="notice"></p>
+
+<main id="main">
+  <div class="stream" id="stream"></div>
+</main>
+
+<div class="suggest" id="suggest">
+  <div class="chips">
+    <button class="chip" data-q="帮我把这周要做的事排个优先级">帮我把这周的事排个优先级</button>
+    <button class="chip" data-q="这段代码报错了，帮我定位一下">这段代码报错了，帮我定位</button>
+    <button class="chip" data-q="帮我把这段话改得体面些">帮我把这段话改得体面些</button>
+  </div>
+</div>
+
+<footer>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="说事即可……"></textarea>
+    <button class="send" id="send" disabled>发</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ── 头像兜底：没上传头像图时用文字头像，不留裂图 ── */
+  function swapFace(img){
+    if(!img || img.dataset.fb) return;
+    img.dataset.fb = "1";
+    const d = document.createElement("div");
+    d.className = ("fallback-face " + (img.className || "")).trim();
+    d.textContent = "卿";
+    if(img.parentNode) img.parentNode.replaceChild(d, img);
+  }
+  document.addEventListener("error", function(e){
+    const t = e.target;
+    if(t && t.tagName === "IMG" && /avatar\.png/.test(t.getAttribute("src") || "")) swapFace(t);
+  }, true);
+  function scanFaces(){
+    document.querySelectorAll('img[src*="avatar.png"]').forEach(function(img){
+      if(img.complete && img.naturalWidth === 0) swapFace(img);
+    });
+  }
+
+  const KEY   = "qkq_history_v1";
+  const OPEN  = "我在。今天先办哪件？\n把情况说清楚——背景是什么、你已经试过什么、卡在哪一步，我直接给方案。";
+
+  const elStream = document.getElementById("stream");
+  const elSug    = document.getElementById("suggest");
+  const elMain   = document.getElementById("main");
+  const elInput  = document.getElementById("input");
+  const elSend   = document.getElementById("send");
+  const elReset  = document.getElementById("resetBtn");
+  const elNotice = document.getElementById("notice");
+
+  let history = [];
+  let busy = false;
+
+  /* ── 存取 ── */
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(raw){
+        const arr = JSON.parse(raw);
+        if(Array.isArray(arr)) history = arr.filter(m=>m&&m.content);
+      }
+    }catch(e){ history = []; }
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(history.slice(-40))); }catch(e){}
+  }
+
+  /* ── 极简 Markdown：代码块 / 行内代码 / 粗体 / 小标题 ──
+     先转义再替换，不会把内容当 HTML 执行 */
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function inlineFmt(t){
+    return t
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/^#{1,4}\s*(.+)$/gm, '<b class="h">$1</b>')
+      .replace(/^\s*[-*]\s+/gm, "· ");
+  }
+  function md(src){
+    const segs = esc(src).split("```");
+    let out = "";
+    for(let i = 0; i < segs.length; i++){
+      if(i % 2 === 1){
+        const body = segs[i].replace(/^[a-zA-Z0-9+#._-]*\r?\n/, "").replace(/\s+$/, "");
+        out += "<pre><code>" + body + "</code></pre>";
+      }else{
+        out += inlineFmt(segs[i]);
+      }
+    }
+    return out;
+  }
+
+  /* ── 渲染 ── */
+  function bubble(role, text){
+    const row = document.createElement("div");
+    row.className = "row " + (role === "user" ? "me" : role === "error" ? "err" : "her");
+    const b = document.createElement("div");
+    b.className = "bubble";
+    if(role === "assistant") b.innerHTML = md(text);
+    else b.textContent = text;
+    row.appendChild(b);
+    return {row, b};
+  }
+
+  function render(){
+    elStream.innerHTML = "";
+    if(history.length <= 1){
+      const intro = document.createElement("div");
+      intro.className = "intro";
+      intro.innerHTML =
+        '<div class="portrait"><img src="/avatar.png" alt="可卿" /></div>' +
+        '<p>有事说事<br>不必客套</p>';
+      elStream.appendChild(intro);
+      elSug.classList.add("show");
+    }else{
+      elSug.classList.remove("show");
+    }
+    history.forEach(m=>{
+      elStream.appendChild(bubble(m.role, m.content).row);
+    });
+    scrollDown();
+  }
+
+  function hideIntro(){
+    elSug.classList.remove("show");
+    const it = elStream.querySelector(".intro");
+    if(it) it.remove();
+  }
+
+  function scrollDown(){
+    requestAnimationFrame(()=>{ elMain.scrollTop = elMain.scrollHeight; });
+  }
+
+  /* ── 发送 ── */
+  async function send(text){
+    text = (text || "").trim();
+    if(!text || busy) return;
+
+    busy = true;
+    setBusy(true);
+    hideIntro();
+
+    history.push({role:"user", content:text});
+    save();
+    elStream.appendChild(bubble("user", text).row);
+    elInput.value = "";
+    elInput.style.height = "auto";
+    scrollDown();
+
+    const {row, b} = bubble("assistant", "");
+    b.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+    elStream.appendChild(row);
+    scrollDown();
+
+    let acc = "";
+    let started = false;
+
+    try{
+      const resp = await fetch("/api/chat", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({messages: history.slice(-20)})
+      });
+
+      if(!resp.ok || !resp.body) throw new Error("HTTP " + resp.status);
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buf = "";
+
+      while(true){
+        const {value, done} = await reader.read();
+        if(done) break;
+        buf += decoder.decode(value, {stream:true});
+
+        const parts = buf.split("\n\n");
+        buf = parts.pop() || "";
+
+        for(const part of parts){
+          const line = part.trim();
+          if(!line.startsWith("data:")) continue;
+          let obj;
+          try{ obj = JSON.parse(line.slice(5).trim()); }catch(e){ continue; }
+
+          if(obj.error){
+            row.className = "row err";
+            b.textContent = obj.error;
+            busy = false; setBusy(false);
+            scrollDown();
+            return;
+          }
+          if(obj.t){
+            if(!started){ started = true; b.textContent = ""; }
+            acc += obj.t;
+            b.innerHTML = md(acc);
+            scrollDown();
+          }
+        }
+      }
+
+      if(acc){
+        b.innerHTML = md(acc);
+        history.push({role:"assistant", content:acc});
+        save();
+      }else{
+        b.textContent = "（没有收到回复，再发一次试试）";
+        b.style.color = "var(--muted)";
+      }
+    }catch(err){
+      row.className = "row err";
+      b.textContent = "连不上服务：" + err.message + "\n请确认那个黑窗口还开着。";
+    }finally{
+      busy = false;
+      setBusy(false);
+      scrollDown();
+    }
+  }
+
+  function setBusy(v){
+    elSend.disabled = v || !elInput.value.trim();
+  }
+
+  /* ── 交互 ── */
+  elSend.addEventListener("click", ()=> send(elInput.value));
+
+  elInput.addEventListener("input", ()=>{
+    elInput.style.height = "auto";
+    elInput.style.height = Math.min(elInput.scrollHeight, 132) + "px";
+    elSend.disabled = busy || !elInput.value.trim();
+  });
+
+  elInput.addEventListener("keydown", (e)=>{
+    if(e.key === "Enter" && !e.shiftKey && !e.isComposing){
+      e.preventDefault();
+      send(elInput.value);
+    }
+  });
+
+  document.querySelectorAll(".chip").forEach(c=>{
+    c.addEventListener("click", ()=> send(c.dataset.q || c.textContent));
+  });
+
+  elReset.addEventListener("click", ()=>{
+    if(!history.length) return;
+    if(!confirm("开个新对话？上面这些就不再提了。")) return;
+    history = [];
+    save();
+    render();
+    elInput.focus();
+  });
+
+  /* ── 开工 ── */
+  load();
+  if(!history.length && OPEN){
+    history.push({role:"assistant", content:OPEN});
+    save();
+  }
+  render();
+  scanFaces();
+  window.addEventListener("load", scanFaces);
+
+  fetch("/api/health").then(r=>r.json()).then(d=>{
+    if(!d.configured){
+      elNotice.textContent = "还没填 DeepSeek 的 API Key —— 打开 config.json，把 api_key 填上，再重启。";
+      elNotice.classList.add("show");
+    }
+  }).catch(()=>{});
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", ()=>{
+      navigator.serviceWorker.register("/sw.js").catch(()=>{});
+    });
+  }
+})();
+</script>
+</body>
+</html>
