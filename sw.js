@@ -1,67 +1,48 @@
-/* 可卿 · 离线壳缓存
-   页面(HTML)走「网络优先」，永远拿最新的；图标等静态资源走「缓存优先」。
-   改样式立刻生效，断网时仍能打开界面。 */
-const VERSION = "qkq-v3";
-const SHELL = [
-  "/",
-  "/index.html",
-  "/manifest.webmanifest",
-  "/avatar.png",
-  "/icon-192.png",
-  "/icon-512.png"
-];
+/* 可卿 · 私人助理 —— Service Worker
+   界面走网络优先（改了 HTML 立刻生效），图标走缓存优先（离线也不裂图）。 */
+const VERSION = "qkq-pages-v1";
+const ASSETS = ["index.html", "manifest.webmanifest", "avatar.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(
-    caches.open(VERSION)
-      .then((c) => c.addAll(SHELL))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
-  );
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).catch(() => {}));
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))
+    )
   );
+  self.clients.claim();
 });
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
-
   const url = new URL(req.url);
-  if (url.pathname.startsWith("/api/")) return;   // 接口一律走网络
-
-  const isDoc = req.mode === "navigate" || req.destination === "document";
-
-  if (isDoc) {
+  if (url.origin !== location.origin) return;
+  if (url.pathname.endsWith("/") || url.pathname.endsWith("index.html")) {
     e.respondWith(
       fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
-          return res;
+        .then((resp) => {
+          const copy = resp.clone();
+          caches.open(VERSION).then((c) => c.put("index.html", copy)).catch(() => {});
+          return resp;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match("/index.html")))
+        .catch(() => caches.match("index.html").then((r) => r || fetch(req)))
     );
     return;
   }
-
   e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === "basic") {
-            const copy = res.clone();
-            caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
+    caches.match(req).then(
+      (hit) =>
+        hit ||
+        fetch(req).then((resp) => {
+          const copy = resp.clone();
+          caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
+          return resp;
         })
-        .catch(() => hit);
-      return hit || net;
-    })
+    )
   );
 });
