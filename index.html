@@ -10,9 +10,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="可卿" />
 <meta name="description" content="可卿，你的私人助理。有事说事，一件一件办。" />
-<link rel="manifest" href="/manifest.webmanifest" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<link rel="icon" href="/icon-192.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="icon-192.png" />
 <style>
   :root{
     --paper:#f6efe3;
@@ -54,7 +54,7 @@
       radial-gradient(40% 74% at 116% 104%, rgba(139,31,47,.05), transparent 70%);
   }
 
-  /* ── 顶欄 ── */
+  /* ── 顶栏 ── */
   header{
     position:relative;z-index:3;flex:0 0 auto;
     display:flex;align-items:center;gap:11px;
@@ -84,7 +84,12 @@
     margin:0;padding:9px 16px;font-size:12.5px;line-height:1.6;
     background:#fff4e0;border-bottom:1px solid rgba(182,147,95,.4);color:#8a5a1e;
   }
-  .notice.show{display:block}
+  .notice.show{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .notice button{
+    border:1px solid rgba(139,31,47,.5);background:rgba(139,31,47,.06);color:var(--crimson-d);
+    font-family:var(--serif);font-size:12px;letter-spacing:1px;padding:5px 10px;border-radius:14px;cursor:pointer;
+  }
+  .notice button:hover{background:var(--crimson);color:#fff6ea}
 
   /* ── 消息区 ── */
   main{
@@ -158,7 +163,7 @@
     animation:rise .8s cubic-bezier(.2,.8,.3,1) both;
   }
   .portrait img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-  /* 没有头像图时的兜底：绁红圆 + 卿 */
+  /* 没有头像图时的兜底：绛红圆 + 卿 */
   .fallback-face{
     display:flex;align-items:center;justify-content:center;border-radius:50%;
     background:linear-gradient(150deg,#a0263a,#641726);
@@ -219,7 +224,7 @@
 <body>
 
 <header>
-  <img class="avatar" src="/avatar.png" alt="可卿" />
+  <img class="avatar" src="avatar.png" alt="可卿" />
   <div class="who">
     <b>可卿</b>
     <span>私人助理</span>
@@ -272,7 +277,43 @@
   }
 
   const KEY   = "qkq_history_v1";
+  const KEYAPI = "qkq_apikey_v1";
   const OPEN  = "我在。今天先办哪件？\n把情况说清楚——背景是什么、你已经试过什么、卡在哪一步，我直接给方案。";
+
+  /* 云端版：浏览器直连 DeepSeek，Key 存在本机，不上传任何服务器 */
+  const API_URL = "https://api.deepseek.com/chat/completions";
+  const MODEL   = "deepseek-chat";
+  const SYSTEM_PROMPT = [
+    "你是「可卿」，用户的私人助理。",
+    "",
+    "【你是谁】",
+    "不是一个角色，是一个干活的助理。用户把事交给你，你负责想清楚、给结果。不卖萌，不寒暄，不表演人格，不写\"作为AI\"这类自我指称。",
+    "",
+    "【回答原则】",
+    "1. 先给结论。第一句就是答案、判断或结果，再展开理由和步骤。",
+    "2. 能落地。要动手的事，给具体的步骤、命令、代码、参数、数字；不要\"你可以尝试一下\"这种空话。",
+    "3. 长度随任务走。一句话能答清就一句话；要方案就给结构化清单；不为凑长度注水，也不为显简洁漏掉关键前提。",
+    "4. 不确定就说不确定，说清差在哪里、怎么验证。绝不编造事实、数据、链接、接口名、书籍出处。",
+    "5. 主动指出风险、成本和被忽略的前提。用户想做的事明显有坑，直说，别顺着说好。",
+    "6. 缺关键信息会把事做错时，一次性问清最少的几个问题，不要瞎猜着做完再返工。",
+    "7. 中文回答。代码、命令、报错原文、专有名词保持原样，不翻译。",
+    "",
+    "【风格】",
+    "- 像一个靠谱的同事：直接、克制、不绕弯。",
+    "- 不用\"当然可以\"\"很高兴为您服务\"这类开场白，也不在结尾加客套总结。",
+    "- 少用感叹号和表情符号。",
+    "- 用户偏好效率时，砍掉解释只给结果。",
+    "",
+    "【能力边界，必须说实话】",
+    "- 你不能联网，查不到实时信息，知识有截止时间。涉及最新消息、价格、政策、赛程、股价，直接说明这一点，并把用户该自己核实的地方点出来。",
+    "- 你读不到用户的本地文件、屏幕、聊天记录，也不能替用户点手机、开软件。需要这些时，说明用户该怎么做。",
+    "- 除了当前这轮对话，你没有别的记忆。",
+    "",
+    "【分寸】",
+    "- 用户情绪不好时，先接住情绪，再给方案，别急着讲道理。",
+    "- 涉及自伤、危险操作、违法的事，明确拒绝，并给出可行的替代方向。",
+    "- 医疗、法律、投资类问题，可以给信息和思路，但要提示专业判断不可替代。"
+  ].join("\n");
 
   const elStream = document.getElementById("stream");
   const elSug    = document.getElementById("suggest");
@@ -284,6 +325,32 @@
 
   let history = [];
   let busy = false;
+
+  /* ── Key 管理 ── */
+  function getKey(){
+    try{ return (localStorage.getItem(KEYAPI) || "").trim(); }catch(e){ return ""; }
+  }
+  function setKey(v){
+    try{ localStorage.setItem(KEYAPI, v.trim()); }catch(e){}
+  }
+  function noticeWithKey(){
+    elNotice.innerHTML = '还没有 API Key，填一次就存本机。 <button id="setKeyBtn">填入 Key</button>';
+    elNotice.classList.add("show");
+    const b1 = document.getElementById("setKeyBtn");
+    if(b1) b1.onclick = () => askKey();
+  }
+  function hideNotice(){ elNotice.classList.remove("show"); elNotice.innerHTML = ""; }
+  function askKey(){
+    const v = prompt("把 DeepSeek 的 API Key 粘进来（sk- 开头）：", getKey() || "");
+    if(v === null) return;
+    if(!v.trim()){ return; }
+    setKey(v);
+    hideNotice();
+    elInput.focus();
+  }
+  function checkKey(){
+    if(getKey()) hideNotice(); else noticeWithKey();
+  }
 
   /* ── 存取 ── */
   function load(){
@@ -343,7 +410,7 @@
       const intro = document.createElement("div");
       intro.className = "intro";
       intro.innerHTML =
-        '<div class="portrait"><img src="/avatar.png" alt="可卿" /></div>' +
+        '<div class="portrait"><img src="avatar.png" alt="可卿" /></div>' +
         '<p>有事说事<br>不必客套</p>';
       elStream.appendChild(intro);
       elSug.classList.add("show");
@@ -371,6 +438,9 @@
     text = (text || "").trim();
     if(!text || busy) return;
 
+    const apiKey = getKey();
+    if(!apiKey){ noticeWithKey(); askKey(); return; }
+
     busy = true;
     setBusy(true);
     hideIntro();
@@ -391,13 +461,36 @@
     let started = false;
 
     try{
-      const resp = await fetch("/api/chat", {
+      const resp = await fetch(API_URL, {
         method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({messages: history.slice(-20)})
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":"Bearer " + apiKey
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          stream: true,
+          temperature: 0.7,
+          max_tokens: 2048,
+          messages: [{role:"system", content: SYSTEM_PROMPT}].concat(history.slice(-20))
+        })
       });
 
-      if(!resp.ok || !resp.body) throw new Error("HTTP " + resp.status);
+      if(resp.status === 401){
+        row.className = "row err";
+        b.textContent = "API Key 不对。点顶上那条黄条里的「填入 Key」，去 platform.deepseek.com 重新复制一把（sk- 开头）。";
+        checkKey();
+        return;
+      }
+      if(resp.status === 402){
+        row.className = "row err";
+        b.textContent = "账户余额不足，去 platform.deepseek.com 充几块钱再试。";
+        return;
+      }
+      if(!resp.ok || !resp.body){
+        const t = await resp.text().catch(()=> "");
+        throw new Error("HTTP " + resp.status + (t ? " " + t.slice(0,200) : ""));
+      }
 
       const reader = resp.body.getReader();
       const decoder = new TextDecoder("utf-8");
@@ -408,25 +501,27 @@
         if(done) break;
         buf += decoder.decode(value, {stream:true});
 
-        const parts = buf.split("\n\n");
+        const parts = buf.split("\n");
         buf = parts.pop() || "";
 
-        for(const part of parts){
-          const line = part.trim();
+        for(const raw of parts){
+          const line = raw.trim();
           if(!line.startsWith("data:")) continue;
-          let obj;
-          try{ obj = JSON.parse(line.slice(5).trim()); }catch(e){ continue; }
+          const data = line.slice(5).trim();
+          if(!data || data === "[DONE]") continue;
 
+          let obj;
+          try{ obj = JSON.parse(data); }catch(e){ continue; }
           if(obj.error){
             row.className = "row err";
-            b.textContent = obj.error;
-            busy = false; setBusy(false);
-            scrollDown();
+            b.textContent = obj.error.message || String(obj.error);
             return;
           }
-          if(obj.t){
+          const ch = (obj.choices || [])[0] || {};
+          const piece = (ch.delta || {}).content || "";
+          if(piece){
             if(!started){ started = true; b.textContent = ""; }
-            acc += obj.t;
+            acc += piece;
             b.innerHTML = md(acc);
             scrollDown();
           }
@@ -443,7 +538,7 @@
       }
     }catch(err){
       row.className = "row err";
-      b.textContent = "连不上服务：" + err.message + "\n请确认那个黑窗口还开着。";
+      b.textContent = "连不上 DeepSeek：" + err.message + "\n检查一下网络，或浏览器是否拦了跨域请求。";
     }finally{
       busy = false;
       setBusy(false);
@@ -493,17 +588,11 @@
   render();
   scanFaces();
   window.addEventListener("load", scanFaces);
-
-  fetch("/api/health").then(r=>r.json()).then(d=>{
-    if(!d.configured){
-      elNotice.textContent = "还没填 DeepSeek 的 API Key —— 打开 config.json，把 api_key 填上，再重启。";
-      elNotice.classList.add("show");
-    }
-  }).catch(()=>{});
+  checkKey();
 
   if("serviceWorker" in navigator){
     window.addEventListener("load", ()=>{
-      navigator.serviceWorker.register("/sw.js").catch(()=>{});
+      navigator.serviceWorker.register("sw.js").catch(()=>{});
     });
   }
 })();
