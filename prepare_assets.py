@@ -32,7 +32,7 @@ for name, size in {"icon-192.png": 192, "apple-touch-icon.png": 180}.items():
     img.resize((size, size), Image.LANCZOS).save(WEB / name, optimize=True)
 img.resize((512, 512), Image.LANCZOS).save(WEB / "icon-512.png", optimize=True)
 
-# 可遮罩图标：绁红底 + 圆形头像，留出系统裁切安全区
+# 可遮罩图标：绛红底 + 圆形头像，留出系统裁切安全区
 S = 512
 AV = 374
 canvas = Image.new("RGB", (S, S), (139, 31, 47))
